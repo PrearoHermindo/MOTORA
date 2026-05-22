@@ -1,0 +1,34 @@
+Atue como um Desenvolvedor Backend Sênior especialista em NestJS, Prisma e PostgreSQL. Nosso objetivo agora é fazer o setup inicial da infraestrutura e do banco de dados para o projeto "Simulador de Precificação de Frete".
+
+Execute as seguintes tarefas passo a passo, criando os arquivos necessários na raiz do projeto backend:
+
+## 1. Configuração do Docker (Banco de Dados)
+Crie um arquivo `docker-compose.yml` para subir uma instância do PostgreSQL 15. 
+* O banco deve se chamar `frete_db`.
+* O usuário deve ser `postgres` e a senha `postgres`.
+* Mapeie a porta 5432 para a 5432.
+* Inclua um volume para persistência dos dados localmente.
+
+## 2. Variáveis de Ambiente
+Crie um arquivo `.env` na raiz do projeto com a variável `DATABASE_URL` apontando corretamente para o container criado no passo anterior (ex: `postgresql://postgres:postgres@localhost:5432/frete_db?schema=public`).
+
+## 3. Inicialização do Prisma
+Execute o comando de inicialização do Prisma no projeto e substitua o conteúdo do arquivo `prisma/schema.prisma` gerado pelo esquema abaixo.
+
+## 4. Modelagem do Banco de Dados (Prisma Schema)
+Escreva o `schema.prisma` completo, garantindo as relações corretas. O esquema deve conter exatamente as seguintes models:
+
+* **User**: `id` (UUID), `email` (único), `password`, `name`, `createdAt`, `updatedAt`.
+* **Vehicle**: `id` (UUID), `userId` (relação com User), `name` (ex: Scania R450), `capacity` (Float), `createdAt`, `updatedAt`.
+* **Freight**: A tabela central da simulação. 
+    * Campos: `id` (UUID), `userId` (User), `vehicleId` (Vehicle), `description` (String), `type` (Enum: SIMPLES, AVANCADO), `taxRegime` (String), `markup` (Float), `pisCofins` (Float), `icms` (Float), `distanceOutward` (Float), `distanceReturn` (Float), `tripsPerMonth` (Float), `createdAt`.
+* **DriverCost**: Relacionado ao Freight (1-para-1). Campos: `id`, `freightId`, `calculateDriver` (Boolean), `salary`, `hazardPay` (periculosidade), `dailyAllowance` (diária), `healthInsurance` (convênio), `foodAllowance`, `lifeInsurance`, `bonus` (premiação), `productivityBonus`.
+* **Capex**: Relacionado ao Freight (1-para-1). Campos para Cavalo e Semirreboque: `id`, `freightId`, `truckValue`, `truckPis`, `truckIcms`, `truckDepreciation`, `truckSelic`, `trailerValue`, `trailerPis`, `trailerIcms`, `trailerDepreciation`, `trailerSelic`, `adminCost`, `ipvaInsurance`, `licensing`, `tollPerTrip` (pedágio).
+* **VariableCost**: Relacionado ao Freight (1-para-1). Campos: `id`, `freightId`, `dieselPrice`, `averageConsumption`, `maintenancePerKm`, `tiresQuantity`, `costPerTireKm`, `lubricants`, `cargoInsurance`, `riskManagement`, `washing`, `packaging`.
+* **Result**: Relacionado ao Freight (1-para-1). Para salvar o consolidado gerado. Campos: `id`, `freightId`, `grossRevenue`, `netRevenue`, `totalFixedCost`, `totalVariableCost`, `contributionMargin`, `breakEven`, `netProfit`.
+
+## 5. Módulo e Serviço do Prisma
+Dentro do NestJS (em `src/prisma`), crie um `PrismaModule` e um `PrismaService` (que implemente `OnModuleInit` para conectar ao banco) e exporte o serviço para que possa ser usado em outros módulos do sistema.
+
+## Ação Esperada
+Por favor, gere e grave esses arquivos no projeto. Após finalizar, me informe quais comandos devo rodar para subir o banco (`docker compose up -d`) e aplicar as migrations (`npx prisma migrate dev`).
