@@ -1,0 +1,34 @@
+Atue como um UI/UX Designer Sênior e Especialista em Frontend (Angular/TailwindCSS). Preciso que você crie o design de alta fidelidade para o meu SaaS: o "Simulador de Precificação de Frete".
+
+Seu objetivo é gerar um protótipo visual interativo da tela principal de "Simulação Avançada", aplicando as melhores práticas de usabilidade para sistemas de gestão financeira e logística.
+
+## 1. Identidade Visual e Tipografia
+O design deve ter uma pegada tecnológica, financeira e limpa, utilizando o estilo Dark Mode.
+* **Backgrounds:** Fundo geral escuro (ex: `#0d1117`), com *cards* e painéis levemente mais claros (ex: `#161b22` e `#1c2333`) para criar profundidade.
+* **Bordas e Divisórias:** Sutis (ex: `#30363d`).
+* **Cores de Destaque (Acentos):** * Verde/Cyan para elementos primários e botões de ação (`#00d4aa`).
+    * Verde Sucesso para Lucro e Faturamento (`#3fb950`).
+    * Laranja/Amarelo para Alertas/Variáveis e KPIs de atenção (`#ffb340`).
+    * Azul e Roxo para Margem de Contribuição e Break-even (`#58a6ff`, `#bc8cff`).
+* **Tipografia:** 'IBM Plex Sans' para o texto geral e 'IBM Plex Mono' estritamente para os números, inputs financeiros e rótulos de dados (para manter um alinhamento perfeito dos dígitos).
+
+## 2. Estrutura do Layout (Grid)
+A interface deve ser responsiva e dividida nas seguintes partes (Layout de 3 colunas em telas grandes):
+1.  **Sidebar Esquerda (Navegação):** Menu lateral contendo a logo do sistema, e links para: Dashboard, Simulação Simples, Simulação Avançada (Ativo), Histórico de Fretes e Veículos.
+2.  **Área Principal Central (Formulário):** Ocupando a maior parte da tela, com rolagem independente. Aqui ficarão os *Cards* de inputs separados por categorias:
+    * Parâmetros da Operação (Km, Viagens, Impostos).
+    * Custo Fixo — Motoristas (com um Toggle Switch "Calcular Motorista?").
+    * CAPEX — Depreciação (tabela comparando Cavalo Mecânico vs Semirreboque).
+    * Custos Variáveis.
+3.  **Sidebar Direita (Painel de Resultados - Sticky):** Fixo na tela enquanto a área central rola. Deve exibir os resultados em tempo real:
+    * Grid de KPIs em destaque (Fat. Bruto, Fat. Líquido, Break-even).
+    * Blocos de resumo com linhas (Label à esquerda, Valor à direita com fonte Mono).
+    * O Lucro Líquido e a Margem de Contribuição devem ter destaque visual (Badges ou cores de fundo sutis).
+
+## 3. Elementos de UI
+* Os *inputs* devem ter o label acima e a unidade de medida (R$, km, %, viagens) embutida dentro do campo, alinhada à direita.
+* Use ícones (como os do PrimeIcons ou Phosphor Icons) nos cabeçalhos dos *Cards* para ajudar na escaneabilidade.
+* Adicione um cabeçalho global (Top Bar) na área central, com o título da página e um status "Todos os cálculos em tempo real" com um indicador visual piscante (bolinha verde).
+
+## Ação Desejada
+Crie um Artifact renderizável contendo este layout. Utilize HTML e TailwindCSS para criar o protótipo funcional, de forma que eu possa visualizar a interface diretamente. Pense na estrutura do código de forma componentizada, pois futuramente isso será traduzido para Angular e PrimeNG. Preencha os campos com valores fictícios realistas para eu ver como os números se comportam no design.

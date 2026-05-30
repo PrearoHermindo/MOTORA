@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir \"c:/Users/hermi/Downloads/MOTORA-main/MOTORA-main/backend/\")",
+      "Read(//tmp/**)",
+      "Bash(node \"c:/Users/hermi/Downloads/MOTORA-main/MOTORA-main/screenshot.mjs\")",
+      "Bash(cp \"c:/Users/hermi/Downloads/MOTORA-main/MOTORA-main/screenshot.mjs\" /tmp/pw-test/screenshot.mjs)",
+      "Bash(node screenshot.mjs)",
+      "Read(//c/tmp/**)",
+      "Bash(node screenshot2.mjs)",
+      "Bash(node /tmp/pw-test/screenshot2.mjs)",
+      "Bash(xargs grep -l \"netProfitPct\")",
+      "Bash(xargs grep -n \"netProfitPct\\\\|contributionMarginPct\")",
+      "Bash(python3 -c ' *)"
+    ],
+    "additionalDirectories": [
+      "\\tmp\\pw-test",
+      "c:\\tmp\\pw-test"
+    ]
+  }
+}

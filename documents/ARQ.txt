@@ -1,0 +1,100 @@
+Atue como um Arquiteto de Software e Desenvolvedor Full Stack Sênior. Preciso desenvolver um sistema web chamado "Simulador de Precificação de Frete". 
+
+O objetivo da plataforma é auxiliar Frotistas, Autônomos e Indústrias a precificarem seus fretes de forma assertiva. O sistema exigirá login, permitirá salvar o histórico de simulações e exibirá os resultados em uma interface intuitiva.
+
+Abaixo estão os requisitos técnicos e de negócio do projeto:
+
+## 1. Stack Tecnológico
+* **Backend:** NestJS (arquitetura MVC / modular), Prisma ORM.
+* **Banco de Dados:** PostgreSQL.
+* **Frontend:** Angular (versão mais recente, preferencialmente Standalone Components) com PrimeNG para a biblioteca de componentes UI.
+
+## 2. Regras de Negócio e Arquitetura
+* **Segurança:** Todas as rotas (exceto login/registro) devem ser protegidas por autenticação (JWT).
+* **Cálculos no Backend:** Toda a lógica matemática de precificação DEVE ser processada estritamente no backend (NestJS). O frontend apenas enviará o payload com as variáveis e renderizará o resultado.
+* **Regime Tributário:** O cálculo de impostos deve ser dinâmico, baseado em um campo `select` onde o usuário escolhe seu regime tributário.
+* **Identificação do Frete:** Todo cálculo deve exigir um campo "Descrição da Operação" para que possa ser salvo e listado posteriormente.
+
+## 3. Estrutura do Banco de Dados (Entidades Iniciais para o Prisma)
+Projete o schema.prisma considerando as seguintes tabelas relacionais principais:
+1.  **User:** Dados de autenticação.
+2.  **Vehicle:** Cadastro de frota. Relacionado ao User.
+3.  **Freight (Frete):** Tabela central para salvar a simulação. Contém a Descrição, Tipo (Simples ou Avançado) e relacionamento com as tabelas de custos abaixo.
+4.  **FixedCost:** Custos fixos operacionais.
+5.  **DriverCost:** Custos relacionados ao motorista.
+6.  **Capex:** Informações de depreciação de equipamento.
+7.  **VariableCost:** Custos variáveis da operação.
+
+## 4. Requisitos de Interface (Frontend)
+A UI deve possuir uma Navigation Bar lateral (Sidebar) na esquerda e conter as seguintes telas:
+* **Tela de Login/Registro.**
+* **Tela Home (Dashboard):** Acesso rápido para "Simulação Simples" ou "Simulação Avançada".
+* **Tela de Veículos:** Listagem de frota e Modal de Criação.
+* **Tela de Listagem de Fretes:** Tabela (DataTable PrimeNG) mostrando o histórico de fretes calculados.
+* **Tela de Precificação Simples:** Interface reduzida.
+* **Tela de Precificação Avançada:** Interface completa com todas as variáveis.
+
+## 5. Divisão das Calculadoras (Payloads Esperados)
+* **Calculadora Simples:** Distância (Km total), Capacidade, Custo do Diesel, Consumo Médio (km/l), Pedágio total, Custos Fixos Mensais (valor único somado manualmente) e Margem de Lucro (Markup).
+* **Calculadora Avançada:** Detalhamento completo (Parâmetros da Operação, Custo Fixo do Motorista, CAPEX, Custos Fixos Operacionais e Custos Variáveis). 
+
+## 6. Fórmulas Matemáticas e Regras de Cálculo (Backend Services)
+Os Services do NestJS DEVEM implementar as seguintes fórmulas exatas para a simulação avançada (baseadas em valores mensais):
+
+**A. Parâmetros Base:**
+* `Total Km` = Km Ida + Km Retorno
+* `Km Mês` = Total Km * Nº Viagens/Mês
+* `Volume Total` = Capacidade * Nº Viagens/Mês
+
+**B. Custo Motorista (Apenas se a flag "Calcular motorista" for true):**
+* `Salário Bruto` = Salário + Periculosidade
+* `Diária Total` = Diária * 26
+* `13º Salário` = Salário Bruto / 12
+* `Férias` = Salário Bruto / 12
+* `1/3 Férias` = Férias / 3
+* `Subtotal 1` = Salário Bruto + Diária Total + Convênio + Alimentação + Seguro de Vida + 13º + Férias + 1/3 Férias
+* `Previdência` = Subtotal 1 * 0.2168
+* `FGTS` = (Salário Bruto + Diária Total) * 0.08
+* `Multa FGTS 40%` = FGTS * 0.4
+* `Total Motorista/Mês` = Subtotal 1 + Previdência + FGTS + Multa FGTS + Premiação + Bonificação
+
+**C. CAPEX (Cavalo Mecânico e Semirreboque calculados separadamente, depois somados):**
+* `Valor Ex-Impostos` = Valor Total - PIS/Cofins - ICMS
+* `Depreciação Ano` = Valor Ex-Impostos * (Depreciação % / 100)
+* `Remuneração Ano (Selic)` = Valor Ex-Impostos * (Taxa Selic % / 100)
+* `Depreciação + Remuneração / Mês` = (Depreciação Ano + Remuneração Ano) / 12
+
+**D. Custo Fixo Total:**
+* `Custo Fixo Mensal` = Total Motorista/Mês + CAPEX Mês (Cavalo + Semirreboque) + Custo Admin + IPVA/Seguro + Licenciamento
+* `Custo Fixo por Km` = Custo Fixo Mensal / Km Mês
+
+**E. Custo Variável Total:**
+* `Custo Diesel / km` = Valor Diesel / Consumo (km/l)
+* `Custo Pneus / km` = Custo por Pneu/km * Qtd. Pneus
+* `Total Variável / km` = Custo Diesel/km + Custo Pneus/km + Manutenção/km
+* `Total Variável Mensal` = (Total Variável / km * Km Mês) + Lubrificantes + Seguro de Carga + Taxas de Risco + Lavagem + Embalagens
+
+**F. Precificação Final (Faturamento e Gross-Up):**
+* `Custo Total / Mês` = Custo Fixo Mensal + Total Variável Mensal + (Pedágio * Nº Viagens/Mês)
+* `Faturamento Líquido / Mês` = Custo Total / Mês / (1 - (Markup % / 100))
+* `Impostos (Gross-Up)` = (Faturamento Líquido / (1 - (PIS % + ICMS %))) - Faturamento Líquido
+* `Faturamento Bruto / Mês` = Faturamento Líquido / Mês + Impostos
+* `Fat. Bruto por Viagem` = Faturamento Bruto / Mês / Nº Viagens/Mês
+* `Fat. Líquido por Viagem` = Faturamento Líquido / Mês / Nº Viagens/Mês
+* `R$ por m³/Ton Bruto` = Faturamento Bruto / Mês / Volume Total
+* `R$ por Km Bruto` = Faturamento Bruto / Mês / Km Mês
+
+**G. Margem de Contribuição e Ponto de Equilíbrio:**
+* `Margem de Contrib. Absoluta (MC)` = Faturamento Bruto - Total Variável Mensal - Impostos
+* `Margem de Contrib. Relativa (%)` = MC Absoluta / Faturamento Bruto
+* `Break-even (Ponto de Equilíbrio)` = Custo Fixo Mensal / Margem de Contrib. Relativa
+
+**H. Resultado Operacional e Lucro Líquido:**
+* `Resultado Operacional` = Faturamento Bruto - Impostos - Custo Total / Mês
+* `Alíquota IRPJ` = Se Resultado Operacional < 20.000, usar 15% (0.15), senão 25% (0.25)
+* `Alíquota CSLL` = 9% (0.09)
+* `IRPJ + CSLL` = Resultado Operacional * (Alíquota IRPJ + Alíquota CSLL)
+* `Lucro Líquido` = Resultado Operacional - (IRPJ + CSLL)
+
+## Ação Desejada
+Com base nestas especificações e cálculos detalhados, gere a modelagem completa do arquivo `schema.prisma`. Em seguida, crie a estrutura inicial dos *Services* no NestJS demonstrando como você aplicaria essas fórmulas exatas para o cálculo do frete avançado, isolando a regra de negócio do Controller.

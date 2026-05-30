@@ -1,0 +1,167 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum FreightType {
+  SIMPLES
+  AVANCADO
+}
+
+enum TaxRegime {
+  LUCRO_REAL
+  LUCRO_PRESUMIDO
+  SIMPLES_NACIONAL
+  MEI
+}
+
+// ============================================================
+// MODELS
+// ============================================================
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  name      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  vehicles  Vehicle[]
+  freights  Freight[]
+}
+
+model Vehicle {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name      String
+  plate     String?
+  type      String?
+  year      Int?
+  capacity  Float
+  value     Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  freights  Freight[]
+}
+
+model Freight {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicleId   String?
+  vehicle     Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  description     String
+  type            FreightType
+  taxRegime       TaxRegime
+  markup          Float
+  pisCofins       Float       @default(0)
+  icms            Float       @default(0)
+  distanceOutward Float
+  distanceReturn  Float
+  tripsPerMonth   Float
+  capacity        Float       @default(0)
+
+  createdAt DateTime @default(now())
+
+  driverCost    DriverCost?
+  capex         Capex?
+  variableCost  VariableCost?
+  result        Result?
+}
+
+model DriverCost {
+  id              String  @id @default(uuid())
+  freightId       String  @unique
+  freight         Freight @relation(fields: [freightId], references: [id], onDelete: Cascade)
+
+  calculateDriver Boolean @default(false)
+  salary          Float   @default(0)
+  hazardPay       Float   @default(0)
+  dailyAllowance  Float   @default(0)
+  healthInsurance Float   @default(0)
+  foodAllowance   Float   @default(0)
+  lifeInsurance   Float   @default(0)
+  bonus           Float   @default(0)
+  productivityBonus Float @default(0)
+}
+
+model Capex {
+  id            String  @id @default(uuid())
+  freightId     String  @unique
+  freight       Freight @relation(fields: [freightId], references: [id], onDelete: Cascade)
+
+  truckValue       Float @default(0)
+  truckPis         Float @default(0)
+  truckIcms        Float @default(0)
+  truckDepreciation Float @default(0)
+  truckSelic       Float @default(0)
+
+  trailerValue       Float @default(0)
+  trailerPis         Float @default(0)
+  trailerIcms        Float @default(0)
+  trailerDepreciation Float @default(0)
+  trailerSelic       Float @default(0)
+
+  adminCost    Float @default(0)
+  ipvaInsurance Float @default(0)
+  licensing    Float @default(0)
+  tollPerTrip  Float @default(0)
+}
+
+model VariableCost {
+  id              String  @id @default(uuid())
+  freightId       String  @unique
+  freight         Freight @relation(fields: [freightId], references: [id], onDelete: Cascade)
+
+  dieselPrice         Float @default(0)
+  averageConsumption  Float @default(0)
+  maintenancePerKm    Float @default(0)
+  tiresQuantity       Int   @default(0)
+  costPerTireKm       Float @default(0)
+  lubricants          Float @default(0)
+  cargoInsurance      Float @default(0)
+  riskManagement      Float @default(0)
+  washing             Float @default(0)
+  packaging           Float @default(0)
+}
+
+model Result {
+  id            String  @id @default(uuid())
+  freightId     String  @unique
+  freight       Freight @relation(fields: [freightId], references: [id], onDelete: Cascade)
+
+  grossRevenue        Float
+  netRevenue          Float
+  totalFixedCost      Float
+  totalVariableCost   Float
+  totalCost           Float
+  taxes               Float
+  contributionMarginAbs Float
+  contributionMarginPct Float
+  breakEven           Float
+  operationalResult   Float
+  irpjCsll            Float
+  netProfit           Float
+  netProfitPct        Float
+  grossRevenuePerTrip Float
+  netRevenuePerTrip   Float
+  revenuePerKm        Float
+  fixedCostPerKm      Float
+  totalCostPerKm      Float
+  kmPerMonth          Float
+  totalVolume         Float
+}

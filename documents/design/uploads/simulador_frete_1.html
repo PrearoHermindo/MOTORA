@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Precificação de Frete</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2333; --surface3: #21262d;
+    --border: #30363d; --border2: #444c56;
+    --accent: #00d4aa; --accent-dim: rgba(0,212,170,0.1); --accent-border: rgba(0,212,170,0.25);
+    --warn: #ffb340; --warn-dim: rgba(255,179,64,0.1); --warn-border: rgba(255,179,64,0.25);
+    --danger: #ff5a5a; --danger-dim: rgba(255,90,90,0.08);
+    --success: #3fb950; --success-dim: rgba(63,185,80,0.1);
+    --blue: #58a6ff; --blue-dim: rgba(88,166,255,0.1);
+    --purple: #bc8cff; --purple-dim: rgba(188,140,255,0.1);
+    --text: #e6edf3; --text2: #8b949e; --text3: #484f58;
+    --radius: 10px; --radius-sm: 6px; --radius-xs: 4px;
+  }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 50; }
+  .topbar-tag { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar-sub { font-size: 12px; color: var(--text2); margin-left: auto; }
+  .layout { display: grid; grid-template-columns: 1fr 340px; gap: 0; min-height: calc(100vh - 57px); }
+  .main { padding: 1.75rem 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; }
+  .sidebar { background: var(--surface); border-left: 1px solid var(--border); padding: 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .card-head { padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.6rem; background: var(--surface2); }
+  .card-head-icon { font-size: 14px; }
+  .card-head-title { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; color: var(--text2); letter-spacing: 0.1em; text-transform: uppercase; }
+  .card-body { padding: 1.1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .card-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+
+  /* Inputs */
+  .field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .field label { font-size: 11.5px; font-weight: 500; color: var(--text2); }
+  .field input { background: var(--surface3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 14px; padding: 0.5rem 0.7rem; outline: none; transition: border-color 0.15s; width: 100%; }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,170,0.08); }
+  .field input.readonly { background: var(--surface2); color: var(--text2); cursor: default; border-color: transparent; }
+  .field-unit { position: relative; }
+  .field-unit input { padding-right: 2.8rem; }
+  .field-unit .unit { position: absolute; right: 0.7rem; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; pointer-events: none; }
+
+  /* Row */
+  .row { display: flex; gap: 0.75rem; }
+  .row > * { flex: 1; }
+
+  /* Subtítulo de seção */
+  .sec-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.4rem 0; border-bottom: 1px solid var(--border); margin-bottom: 0.25rem; }
+
+  /* Resultado sidebar */
+  .result-block { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .result-block-head { padding: 0.5rem 0.75rem; background: var(--surface3); border-bottom: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0.75rem; border-bottom: 1px solid var(--border); gap: 0.5rem; }
+  .result-row:last-child { border-bottom: none; }
+  .result-row.hl-green { background: var(--success-dim); }
+  .result-row.hl-warn { background: var(--warn-dim); }
+  .result-row.hl-blue { background: var(--blue-dim); }
+  .result-row.hl-accent { background: var(--accent-dim); }
+  .result-row.hl-purple { background: var(--purple-dim); }
+  .r-label { font-size: 12px; color: var(--text2); line-height: 1.3; }
+  .r-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; text-align: right; white-space: nowrap; }
+  .r-val.green { color: var(--success); }
+  .r-val.warn { color: var(--warn); }
+  .r-val.accent { color: var(--accent); }
+  .r-val.blue { color: var(--blue); }
+  .r-val.purple { color: var(--purple); }
+  .r-val.danger { color: var(--danger); }
+  .r-val.normal { color: var(--text); }
+
+  /* Big KPI */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.7rem 0.8rem; }
+  .kpi-label { font-size: 10.5px; color: var(--text2); margin-bottom: 0.2rem; }
+  .kpi-val { font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; }
+  .kpi-val.accent { color: var(--accent); }
+  .kpi-val.green { color: var(--success); }
+  .kpi-val.warn { color: var(--warn); }
+  .kpi-val.blue { color: var(--blue); }
+  .kpi-sub { font-size: 10px; color: var(--text3); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); }
+
+  /* Badge */
+  .badge { display: inline-block; font-size: 10px; font-family: 'IBM Plex Mono', monospace; padding: 2px 7px; border-radius: 3px; font-weight: 500; }
+  .badge-green { background: var(--success-dim); color: var(--success); border: 1px solid rgba(63,185,80,0.3); }
+  .badge-warn { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(255,179,64,0.3); }
+
+  /* Note */
+  .note { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.7rem 0.9rem; font-size: 11.5px; color: var(--text2); line-height: 1.6; }
+  .note strong { color: var(--text); }
+
+  /* Tabela capex */
+  .capex-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .capex-table th { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); text-align: right; }
+  .capex-table th:first-child { text-align: left; }
+  .capex-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); color: var(--text2); text-align: right; }
+  .capex-table td:first-child { text-align: left; color: var(--text); }
+  .capex-table tr:last-child td { border-bottom: none; }
+  .capex-table input { background: var(--surface3); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0.3rem 0.5rem; outline: none; width: 100%; text-align: right; transition: border-color 0.15s; }
+  .capex-table input:focus { border-color: var(--accent); }
+  .capex-table .calc { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent); }
+
+  /* Barra de progresso */
+  .progress-bar { background: var(--surface3); border-radius: 3px; height: 5px; overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-left: none; border-top: 1px solid var(--border); }
+    .card-grid, .card-grid-3 { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-tag">▸ Logística / Financeiro</div>
+    <h1>Simulador de Precificação de Frete</h1>
+  </div>
+  <div class="topbar-sub">Todos os cálculos em tempo real</div>
+</div>
+
+<div class="layout">
+<div class="main">
+
+  <!-- INPUTS GERAIS -->
+  <div class="card">
+    <div class="card-head"><span class="card-head-icon">🗺</span><span class="card-head-title">Parâmetros da Operação</span></div>
+    <div class="card-body">
+      <div class="card-grid">
+        <div class="field field-unit">
+          <label>Km Ida</label>
+          <input type="number" id="kmIda" value="960" oninput="calc()">
+          <span class="unit">km</span>
+        </div>
+        <div class="field field-unit">
+          <label>Km Retorno</label>
+          <input type="number" id="kmRetorno" value="960" oninput="calc()">
+          <span class="unit">km</span>
+        </div>
+        <div class="field field-unit">
+          <label>Nº Viagens / Mês</label>
+          <input type="number" id="nViagens" value="5.2" step="0.1" oninput="calc()">
+          <span class="unit">viagens</span>
+        </div>
+        <div class="field field-unit">
+          <label>Capacidade Implemento</label>
+          <input type="number" id="capacidade" value="48" oninput="calc()">
+          <span class="unit">m³/ton</span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field field-unit">
+          <label>PIS/Cofins</label>
+          <input type="number" id="pisCofins" value="9.25" step="0.01" oninput="calc()">
+          <span class="unit">%</span>
+        </div>
+        <div class="field field-unit">
+          <label>ICMS</label>
+          <input type="number" id="icms" value="0" step="0.01" oninput="calc()">
+          <span class="unit">%</span>
+        </div>
+        <div class="field field-unit">
+          <label>Markup (Margem)</label>
+          <input type="number" id="markup" value="10" step="0.5" oninput="calc()">
+          <span class="unit">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTO FIXO - MOTORISTA -->
+  <div class="card">
+    <div class="card-head"><span class="card-head-icon">👨‍✈️</span><span class="card-head-title">Custo Fixo — Motoristas</span></div>
+    <div class="card-body">
+      <div class="card-grid">
+        <div class="field field-unit">
+          <label>Salário Motorista</label>
+          <input type="number" id="salario" value="2270.52" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Adicional Periculosidade</label>
+          <input type="number" id="periculosidade" value="0" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Diária (por dia)</label>
+          <input type="number" id="diaria" value="110" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Convênio</label>
+          <input type="number" id="convenio" value="468.05" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Alimentação</label>
+          <input type="number" id="alimentacao" value="365" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Seguro de Vida</label>
+          <input type="number" id="seguroVida" value="25.62" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Premiação</label>
+          <input type="number" id="premiacao" value="500" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+        <div class="field field-unit">
+          <label>Bonificação Produtividade</label>
+          <input type="number" id="bonificacao" value="2000" oninput="calc()">
+          <span class="unit">R$</span>
+        </div>
+      </div>
+      <div class="result-block" style="margin-top:0.25rem">
+        <div class="result-block-head">Encargos calculados</div>
+        <div class="result-row"><span class="r-label">Salário Bruto total</span><span class="r-val normal" id="res-salarioBruto">—</span></div>
+        <div class="result-row"><span class="r-label">Diária Total (26 dias)</span><span class="r-val normal" id="res-diariaTotal">—</span></div>
+        <div class="result-row"><span class="r-label">13º / Férias / ⅓ Férias</span><span class="r-val normal" id="res-ferias">—</span></div>
+        <div class="result-row"><span class="r-label">Previdência</span><span class="r-val normal" id="res-previdencia">—</span></div>
+        <div class="result-row"><span class="r-label">FGTS</span><span class="r-val normal" id="res-fgts">—</span></div>
+        <div class="result-row"><span class="r-label">Multa 40%</span><span class="r-val normal" id="res-multa">—</span></div>
+        <div class="result-row hl-accent"><span class="r-label"><strong>TOTAL Motorista/Mês</strong></span><span class="r-val accent" id="res-totalMotorista">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAPEX -->
+  <div class="card">
+    <div class="card-head"><span class="card-head-icon">🚛</span><span class="card-head-title">CAPEX — Depreciação e Custo de Oportunidade</span></div>
+    <div class="card-body">
+      <table class="capex-table">
+        <thead>
+          <tr><th>Item</th><th>Cavalo Mecânico</th><th>Semirreboque</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Valor Total Equip. (R$)</td><td><input type="number" id="cvValor" value="820000" oninput="calc()"></td><td><input type="number" id="ctValor" value="350000" oninput="calc()"></td></tr>
+          <tr><td>PIS/Cofins Equip. (R$)</td><td><input type="number" id="cvPis" value="75850" oninput="calc()"></td><td><input type="number" id="ctPis" value="32375" oninput="calc()"></td></tr>
+          <tr><td>ICMS Equip. (R$)</td><td><input type="number" id="cvIcms" value="98400" oninput="calc()"></td><td><input type="number" id="ctIcms" value="42000" oninput="calc()"></td></tr>
+          <tr><td>Equip. Ex-impostos</td><td class="calc" id="cvExImp">—</td><td class="calc" id="ctExImp">—</td></tr>
+          <tr><td>Depreciação Ano (%)</td><td><input type="number" id="cvDeprPct" value="15" oninput="calc()"></td><td><input type="number" id="ctDeprPct" value="15" oninput="calc()"></td></tr>
+          <tr><td>Depreciação Ano (R$)</td><td class="calc" id="cvDeprAno">—</td><td class="calc" id="ctDeprAno">—</td></tr>
+          <tr><td>Taxa Selic (% aa)</td><td><input type="number" id="cvSelic" value="14.75" step="0.25" oninput="calc()"></td><td><input type="number" id="ctSelic" value="14.75" step="0.25" oninput="calc()"></td></tr>
+          <tr><td>Remuneração Ano (R$)</td><td class="calc" id="cvRemAno">—</td><td class="calc" id="ctRemAno">—</td></tr>
+          <tr><td>Depr + Remuneração / Mês</td><td class="calc" id="cvDeprRemMes">—</td><td class="calc" id="ctDeprRemMes">—</td></tr>
+        </tbody>
+      </table>
+      <div class="sec-label" style="margin-top:0.5rem">Outros custos fixos mensais</div>
+      <div class="card-grid">
+        <div class="field field-unit"><label>Custo Administrativo</label><input type="number" id="custoAdmin" value="4500" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>IPVA + Seguro</label><input type="number" id="ipva" value="1019.50" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Licenciamento</label><input type="number" id="licenciamento" value="25" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Pedágio / Operação</label><input type="number" id="pedagio" value="0" oninput="calc()"><span class="unit">R$</span></div>
+      </div>
+      <div class="result-block">
+        <div class="result-row hl-accent"><span class="r-label"><strong>TOTAL Custo Fixo/Mês</strong></span><span class="r-val accent" id="res-totalFixo">—</span></div>
+        <div class="result-row"><span class="r-label">Custo Fixo R$/km</span><span class="r-val normal" id="res-cfKm">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOS VARIÁVEIS -->
+  <div class="card">
+    <div class="card-head"><span class="card-head-icon">⛽</span><span class="card-head-title">Custos Variáveis</span></div>
+    <div class="card-body">
+      <div class="card-grid">
+        <div class="field field-unit"><label>Custo Diesel / Litro</label><input type="number" id="diesel" value="7.17" step="0.01" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Média Consumo (km/l)</label><input type="number" id="consumo" value="1.9" step="0.1" oninput="calc()"><span class="unit">km/l</span></div>
+        <div class="field field-unit"><label>Custo Manutenção / km</label><input type="number" id="manutKm" value="0.80" step="0.01" oninput="calc()"><span class="unit">R$/km</span></div>
+        <div class="field field-unit"><label>Qtd. Pneus</label><input type="number" id="qtdPneus" value="36" oninput="calc()"></div>
+        <div class="field field-unit"><label>Custo por Pneu / km</label><input type="number" id="custoPneuKm" value="0.015" step="0.001" oninput="calc()"><span class="unit">R$/km</span></div>
+        <div class="field field-unit"><label>Lubrificantes / Fluídos</label><input type="number" id="lubrificantes" value="0" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Seguro de Carga / Mês</label><input type="number" id="seguroCarga" value="250" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Taxas / Gerenc. Risco</label><input type="number" id="taxasRisco" value="120" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Lavagem e Limpeza</label><input type="number" id="lavagem" value="0" oninput="calc()"><span class="unit">R$</span></div>
+        <div class="field field-unit"><label>Despesas com Embalagens</label><input type="number" id="embalagens" value="0" oninput="calc()"><span class="unit">R$</span></div>
+      </div>
+      <div class="result-block" style="margin-top:0.25rem">
+        <div class="result-block-head">Resumo por km</div>
+        <div class="result-row"><span class="r-label">Custo Diesel / km</span><span class="r-val normal" id="res-dieselKm">—</span></div>
+        <div class="result-row"><span class="r-label">Custo Pneus / km</span><span class="r-val normal" id="res-pneusKm">—</span></div>
+        <div class="result-row"><span class="r-label">Total Variável / km</span><span class="r-val normal" id="res-varKm">—</span></div>
+        <div class="result-row"><span class="r-label">Custo Diesel / Operação</span><span class="r-val normal" id="res-dieselOp">—</span></div>
+        <div class="result-row"><span class="r-label">Manutenção / Mês</span><span class="r-val normal" id="res-manutMes">—</span></div>
+        <div class="result-row"><span class="r-label">Pneus / Mês</span><span class="r-val normal" id="res-pneusMes">—</span></div>
+        <div class="result-row hl-warn"><span class="r-label"><strong>TOTAL Variável / Mês</strong></span><span class="r-val warn" id="res-totalVar">—</span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- SIDEBAR RESULTADOS -->
+<div class="sidebar">
+  <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text3); letter-spacing:0.12em; text-transform:uppercase; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">Precificação & Resultados</div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Fat. Bruto / Viagem</div><div class="kpi-val accent" id="kpi-fatBrutoViagem">—</div><div class="kpi-sub">com impostos</div></div>
+    <div class="kpi"><div class="kpi-label">Fat. Líq. / Viagem</div><div class="kpi-val blue" id="kpi-fatLiqViagem">—</div><div class="kpi-sub">sem impostos</div></div>
+    <div class="kpi"><div class="kpi-label">R$/m³ ou Ton Bruto</div><div class="kpi-val warn" id="kpi-m3Bruto">—</div></div>
+    <div class="kpi"><div class="kpi-label">R$/km Bruto</div><div class="kpi-val warn" id="kpi-kmBruto">—</div></div>
+    <div class="kpi" style="grid-column:1/-1; background:var(--purple-dim); border-color:rgba(188,140,255,0.25);">
+      <div class="kpi-label">🎯 Break-even / Mês</div>
+      <div class="kpi-val purple" id="kpi-breakEven">—</div>
+      <div class="kpi-sub">faturamento mínimo para cobrir custos fixos</div>
+    </div>
+  </div>
+
+  <div class="result-block">
+    <div class="result-block-head">Estrutura de Custos / Mês</div>
+    <div class="result-row"><span class="r-label">Total km rodado/mês</span><span class="r-val normal" id="res-kmMes">—</span></div>
+    <div class="result-row"><span class="r-label">Custo Total / km</span><span class="r-val normal" id="res-totalKm">—</span></div>
+    <div class="result-row"><span class="r-label">Custo Fixo</span><span class="r-val normal" id="res-cf">—</span></div>
+    <div class="result-row"><span class="r-label">Custo Variável</span><span class="r-val normal" id="res-cv">—</span></div>
+    <div class="result-row hl-warn"><span class="r-label"><strong>Total Custos / Mês</strong></span><span class="r-val warn" id="res-totalCustos">—</span></div>
+  </div>
+
+  <div class="result-block">
+    <div class="result-block-head">Faturamento Projetado</div>
+    <div class="result-row"><span class="r-label">Markup aplicado</span><span class="r-val normal" id="res-markupVal">—</span></div>
+    <div class="result-row hl-accent"><span class="r-label">Fat. Líquido / Mês</span><span class="r-val accent" id="res-fatLiq">—</span></div>
+    <div class="result-row"><span class="r-label">Gross-Up Impostos</span><span class="r-val normal" id="res-grossUp">—</span></div>
+    <div class="result-row hl-green"><span class="r-label"><strong>Fat. Bruto / Mês</strong></span><span class="r-val green" id="res-fatBruto">—</span></div>
+  </div>
+
+  <div class="result-block">
+    <div class="result-block-head">Margem de Contribuição</div>
+    <div class="result-row"><span class="r-label">Faturamento Bruto</span><span class="r-val normal" id="mc-fatBruto">—</span></div>
+    <div class="result-row"><span class="r-label">(-) Custos Variáveis</span><span class="r-val normal" id="mc-var">—</span></div>
+    <div class="result-row"><span class="r-label">(-) Impostos</span><span class="r-val normal" id="mc-imp">—</span></div>
+    <div class="result-row hl-blue"><span class="r-label"><strong>MC Absoluta</strong></span><span class="r-val blue" id="mc-abs">—</span></div>
+    <div class="result-row hl-blue"><span class="r-label">MC Relativa</span><span class="r-val blue" id="mc-rel">—</span></div>
+  </div>
+
+  <div class="result-block">
+    <div class="result-block-head">Resultado Operacional</div>
+    <div class="result-row"><span class="r-label">Resultado Operacional</span><span class="r-val normal" id="res-resOp">—</span></div>
+    <div class="result-row"><span class="r-label">Resultado Op. %</span><span class="r-val normal" id="res-resOpPct">—</span></div>
+    <div class="result-row"><span class="r-label">IRPJ & CSLL</span><span class="r-val normal" id="res-irpj">—</span></div>
+    <div class="result-row hl-green"><span class="r-label"><strong>Lucro Líquido</strong></span><span class="r-val green" id="res-lucroLiq">—</span></div>
+    <div class="result-row hl-green"><span class="r-label">Lucro Líquido %</span><span class="r-val green" id="res-lucroLiqPct">—</span></div>
+  </div>
+
+  <div class="result-block">
+    <div class="result-block-head">Ponto de Equilíbrio</div>
+    <div class="result-row"><span class="r-label">Custo Fixo</span><span class="r-val normal" id="pe-cf">—</span></div>
+    <div class="result-row"><span class="r-label">MC Relativa</span><span class="r-val normal" id="pe-mc">—</span></div>
+    <div class="result-row hl-purple"><span class="r-label"><strong>Break-even / Mês</strong></span><span class="r-val purple" id="pe-val">—</span></div>
+    <div class="result-row"><span class="r-label">Relação CF/MC</span><span class="r-val normal" id="pe-cfmc">—</span></div>
+  </div>
+
+  <div class="note">
+    <strong>MC</strong> = Faturamento bruto menos custos variáveis e impostos sobre vendas (ICMS, PIS/Cofins, IR, CSLL).<br>
+    <strong>PE</strong> = Custo Fixo ÷ MC Relativa.<br>
+    IRPJ: 15% até R$20k / 25% acima · CSLL: 9%
+  </div>
+</div>
+</div><!-- /layout -->
+
+<script>
+const $ = id => document.getElementById(id);
+const v = id => parseFloat($(id).value) || 0;
+// Formata valor monetário: R$ 1.234,56
+const fmt = (n, dec=2) => {
+  const parts = n.toFixed(dec).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return 'R$ ' + parts.join(',');
+};
+// Formata R$/km com separador correto
+const fmtKm = (n, dec=2) => {
+  const parts = n.toFixed(dec).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return 'R$ ' + parts.join(',') + '/km';
+};
+// Número puro sem R$
+const fmtN = (n, dec=2) => {
+  const parts = n.toFixed(dec).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return parts.join(',');
+};
+const pct = n => (n*100).toFixed(2).replace('.',',') + '%';
+const set = (id, txt) => { const el = $(id); if(el) el.textContent = txt; };
+
+function calc() {
+  // === INPUTS ===
+  const kmIda      = v('kmIda');
+  const kmRet      = v('kmRetorno');
+  const totalKm    = kmIda + kmRet;
+  const nViagens   = v('nViagens');
+  const kmMes      = totalKm * nViagens;
+  const capacidade = v('capacidade');
+  const volTotal   = capacidade * nViagens;
+  const pisPct     = v('pisCofins') / 100;
+  const icmsPct    = v('icms') / 100;
+  const markupPct  = v('markup') / 100;
+
+  // === MOTORISTA ===
+  const salario        = v('salario');
+  const periculosidade = v('periculosidade');
+  const diaria         = v('diaria');
+  const convenio       = v('convenio');
+  const alimentacao    = v('alimentacao');
+  const seguroVida     = v('seguroVida');
+  const premiacao      = v('premiacao');
+  const bonificacao    = v('bonificacao');
+
+  const salarioBruto = salario + periculosidade;
+  const diariaTotal  = diaria * 26;
+  const decTerceiro  = salarioBruto / 12;
+  const ferias       = salarioBruto / 12;
+  const umTerceiro   = ferias / 3;
+  const total1       = salarioBruto + diariaTotal + convenio + alimentacao + seguroVida + decTerceiro + ferias + umTerceiro;
+  const previdencia  = total1 * 0.2168;
+  const fgts         = (salarioBruto + diariaTotal) * 0.08 * 12 / 12;
+  const multa40      = fgts * 0.4;
+  const totalMotorista = total1 + previdencia + fgts + multa40 + premiacao + bonificacao;
+
+  set('res-salarioBruto', fmt(salarioBruto));
+  set('res-diariaTotal', fmt(diariaTotal));
+  set('res-ferias', fmt(decTerceiro + ferias + umTerceiro));
+  set('res-previdencia', fmt(previdencia));
+  set('res-fgts', fmt(fgts));
+  set('res-multa', fmt(multa40));
+  set('res-totalMotorista', fmt(totalMotorista));
+
+  // === CAPEX - CAVALO ===
+  const cvValor   = v('cvValor');
+  const cvPis     = v('cvPis');
+  const cvIcms    = v('cvIcms');
+  const cvDeprPct = v('cvDeprPct') / 100;
+  const cvSelic   = v('cvSelic') / 100;
+  const cvExImp   = cvValor - cvPis - cvIcms;
+  const cvDeprAno = cvExImp * cvDeprPct;
+  const cvRemAno  = cvExImp * cvSelic;
+  const cvDeprRem = (cvDeprAno + cvRemAno) / 12;
+
+  set('cvExImp',    fmt(cvExImp));
+  set('cvDeprAno',  fmt(cvDeprAno));
+  set('cvRemAno',   fmt(cvRemAno));
+  set('cvDeprRemMes', fmt(cvDeprRem));
+
+  // === CAPEX - SEMIRREBOQUE ===
+  const ctValor   = v('ctValor');
+  const ctPis     = v('ctPis');
+  const ctIcms    = v('ctIcms');
+  const ctDeprPct = v('ctDeprPct') / 100;
+  const ctSelic   = v('ctSelic') / 100;
+  const ctExImp   = ctValor - ctPis - ctIcms;
+  const ctDeprAno = ctExImp * ctDeprPct;
+  const ctRemAno  = ctExImp * ctSelic;
+  const ctDeprRem = (ctDeprAno + ctRemAno) / 12;
+
+  set('ctExImp',    fmt(ctExImp));
+  set('ctDeprAno',  fmt(ctDeprAno));
+  set('ctRemAno',   fmt(ctRemAno));
+  set('ctDeprRemMes', fmt(ctDeprRem));
+
+  // === CUSTO FIXO TOTAL ===
+  const custoAdmin     = v('custoAdmin');
+  const ipva           = v('ipva');
+  const licenciamento  = v('licenciamento');
+  const pedagio        = v('pedagio');
+  const totalFixo = totalMotorista + cvDeprRem + ctDeprRem + custoAdmin + ipva + licenciamento;
+  const cfKm = kmMes > 0 ? totalFixo / kmMes : 0;
+
+  set('res-totalFixo', fmt(totalFixo));
+  set('res-cfKm', fmtKm(cfKm, 2));
+
+  // === CUSTOS VARIÁVEIS ===
+  const diesel       = v('diesel');
+  const consumo      = v('consumo');
+  const manutKm      = v('manutKm');
+  const custoPneuKm  = v('custoPneuKm');
+  const qtdPneus     = v('qtdPneus');
+  const lubrificantes= v('lubrificantes');
+  const seguroCarga  = v('seguroCarga');
+  const taxasRisco   = v('taxasRisco');
+  const lavagem      = v('lavagem');
+  const embalagens   = v('embalagens');
+
+  const dieselKm    = consumo > 0 ? diesel / consumo : 0;
+  const pneusKm     = custoPneuKm * qtdPneus;
+  const varKm       = dieselKm + manutKm + pneusKm;
+  const dieselOp    = dieselKm * kmMes;
+  const manutMes    = manutKm * kmMes;
+  const pneusMes    = pneusKm * kmMes;
+  const totalVar    = dieselOp + manutMes + pneusMes + lubrificantes + seguroCarga + taxasRisco + lavagem + embalagens;
+
+  set('res-dieselKm',  fmtKm(dieselKm, 4));
+  set('res-pneusKm',   fmtKm(pneusKm, 4));
+  set('res-varKm',     fmtKm(varKm, 2));
+  set('res-dieselOp',  fmt(dieselOp));
+  set('res-manutMes',  fmt(manutMes));
+  set('res-pneusMes',  fmt(pneusMes));
+  set('res-totalVar',  fmt(totalVar));
+
+  // === PRECIFICAÇÃO ===
+  const totalCustos  = totalFixo + totalVar + pedagio * nViagens;
+  const totalKmCusto = kmMes > 0 ? totalCustos / kmMes : 0;
+  const fatLiq       = totalCustos / (1 - markupPct);
+  const grossUpImp   = fatLiq / (1 - pisPct - icmsPct) - fatLiq;
+  const fatBruto     = fatLiq + grossUpImp;
+  const fatLiqViagem = nViagens > 0 ? fatLiq / nViagens : 0;
+  const fatBrutoViagem = nViagens > 0 ? fatBruto / nViagens : 0;
+  const m3Bruto      = volTotal > 0 ? fatBruto / volTotal : 0;
+  const kmBruto      = kmMes > 0 ? fatBruto / kmMes : 0;
+  const kmLiq        = kmMes > 0 ? fatLiq / kmMes : 0;
+
+  set('res-kmMes',      fmtN(kmMes, 0) + ' km');
+  set('res-totalKm',    fmtKm(totalKmCusto, 2));
+  set('res-cf',         fmt(totalFixo));
+  set('res-cv',         fmt(totalVar));
+  set('res-totalCustos',fmt(totalCustos));
+  set('res-markupVal',  fmtN(markupPct * 100, 1) + '%');
+  set('res-fatLiq',     fmt(fatLiq));
+  set('res-grossUp',    fmt(grossUpImp));
+  set('res-fatBruto',   fmt(fatBruto));
+
+  set('kpi-fatBrutoViagem', fmt(fatBrutoViagem));
+  set('kpi-fatLiqViagem',   fmt(fatLiqViagem));
+  set('kpi-m3Bruto',        fmt(m3Bruto, 2));
+  set('kpi-kmBruto',        fmtKm(kmBruto, 2));
+
+  // === MARGEM DE CONTRIBUIÇÃO ===
+  const impostos = grossUpImp;
+  const mcAbs    = fatBruto - totalVar - impostos;
+  const mcRel    = fatBruto > 0 ? mcAbs / fatBruto : 0;
+
+  set('mc-fatBruto', fmt(fatBruto));
+  set('mc-var',      fmt(totalVar));
+  set('mc-imp',      fmt(impostos));
+  set('mc-abs',      fmt(mcAbs));
+  set('mc-rel',      pct(mcRel));
+
+  // === RESULTADO OPERACIONAL ===
+  const resOp    = fatBruto - impostos - totalCustos;
+  const resOpPct = fatBruto > 0 ? resOp / fatBruto : 0;
+
+  const irpjAliq = resOp < 20000 ? 0.15 : 0.25;
+  const csllAliq = 0.09;
+  const irpjCsll = resOp > 0 ? resOp * (irpjAliq + csllAliq) : 0;
+  const lucroLiq = resOp - irpjCsll;
+  const lucroLiqPct = fatBruto > 0 ? lucroLiq / fatBruto : 0;
+
+  set('res-resOp',    fmt(resOp));
+  set('res-resOpPct', pct(resOpPct));
+  set('res-irpj',     fmt(irpjCsll));
+  set('res-lucroLiq', fmt(lucroLiq));
+  set('res-lucroLiqPct', pct(lucroLiqPct));
+
+  // === PONTO DE EQUILÍBRIO ===
+  const breakEven = mcRel > 0 ? totalFixo / mcRel : 0;
+  const cfMcRel   = mcRel > 0 ? totalFixo / mcAbs : 0;
+
+  set('pe-cf',   fmt(totalFixo));
+  set('pe-mc',   pct(mcRel));
+  set('pe-val',  fmt(breakEven));
+  set('kpi-breakEven', fmt(breakEven));
+  set('pe-cfmc', fmtN(cfMcRel, 4));
+}
+
+calc();
+</script>
+</body>
+</html>
